@@ -4,9 +4,15 @@
  * Supports GitHub Releases / Cloud CDN via PUBLIC_PDF_HOST environment variable
  */
 
-const PDF_HOST = (typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_PDF_HOST)
-  ? import.meta.env.PUBLIC_PDF_HOST.replace(/\/$/, '')
-  : '/notes-pdf';
+const DEFAULT_PDF_HOST =
+  'https://github.com/prathameshp107/Astro-Docs-Sitre/releases/download/v1.0.0-study-notes';
+
+const RAW_ENV_HOST =
+  typeof import.meta !== 'undefined' && import.meta.env?.PUBLIC_PDF_HOST
+    ? import.meta.env.PUBLIC_PDF_HOST.trim().replace(/\/$/, '')
+    : '';
+
+const PDF_HOST = RAW_ENV_HOST || DEFAULT_PDF_HOST;
 
 const RAW_NOTES = [
   {
@@ -1549,11 +1555,31 @@ const RAW_NOTES = [
 ];
 
 export const PDF_NOTES = RAW_NOTES.map(note => {
+  const fileName = note.fileName || note.relPath.split('/').pop();
+  const ghAssetName = fileName.replace(/[^a-zA-Z0-9._-]/g, '.');
   const isRemoteHost = PDF_HOST.startsWith('http');
-  const targetPath = isRemoteHost ? encodeURIComponent(note.fileName) : note.relPath;
+  const isGitHubRelease =
+    isRemoteHost &&
+    PDF_HOST.includes('github.com/') &&
+    PDF_HOST.includes('/releases/download/');
+
+  const url = isGitHubRelease
+    ? `${PDF_HOST}/${encodeURIComponent(ghAssetName)}`
+    : isRemoteHost
+      ? `${PDF_HOST}/${note.relPath.split('/').map(encodeURIComponent).join('/')}`
+      : `${PDF_HOST}/${note.relPath}`;
+
+  const viewerUrl = isGitHubRelease
+    ? `/api/pdf?file=${encodeURIComponent(ghAssetName)}`
+    : url;
+
   return {
     ...note,
-    url: `${PDF_HOST}/${targetPath}`
+    fileName,
+    ghAssetName,
+    localUrl: `/notes-pdf/${note.relPath}`,
+    url,
+    viewerUrl,
   };
 });
 

@@ -433,7 +433,7 @@ export default function NotesHub() {
                       {copiedId === note.id ? <Check size={14} className="text-emerald-400" /> : <Share2 size={14} />}
                     </button>
                     <a
-                      href={encodeURI(note.url)}
+                      href={note.url}
                       download={note.fileName}
                       onClick={(e) => e.stopPropagation()}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
@@ -502,7 +502,7 @@ export default function NotesHub() {
                       {copiedId === note.id ? <Check size={14} className="text-emerald-400" /> : <Share2 size={14} />}
                     </button>
                     <a
-                      href={encodeURI(note.url)}
+                      href={note.url}
                       download={note.fileName}
                       onClick={(e) => e.stopPropagation()}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"

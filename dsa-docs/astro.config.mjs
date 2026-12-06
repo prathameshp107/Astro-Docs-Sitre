@@ -9,6 +9,10 @@ import remarkPracticeLinks from './src/plugins/remark-practice-links.mjs';
 import sidebar from './src/config/sidebar.js';
 
 import { fileURLToPath, URL } from 'node:url';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const pdfProxyPath = fileURLToPath(new URL('../api/pdf.js', import.meta.url));
 
 const isVercel = !!process.env.VERCEL;
 const isCF = !!process.env.CF_PAGES; // Cloudflare Pages sets this automatically
@@ -40,6 +44,31 @@ export default defineConfig({
     port: 4321,
   },
   vite: {
+    plugins: [
+      {
+        name: 'local-api-pdf-proxy',
+        configureServer(server) {
+          server.middlewares.use('/api/pdf', async (req, res, next) => {
+            try {
+              const handler = require(pdfProxyPath);
+              const u = new URL(req.url, 'http://localhost');
+              req.query = Object.fromEntries(u.searchParams.entries());
+              res.status = (s) => {
+                res.statusCode = s;
+                return res;
+              };
+              res.json = (obj) => {
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify(obj));
+              };
+              await handler(req, res);
+            } catch (err) {
+              next(err);
+            }
+          });
+        },
+      },
+    ],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

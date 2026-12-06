@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   FileText,
   Eye,
@@ -11,10 +11,9 @@ import {
   Server,
   Code,
   Layers,
-  Zap,
-  Boxes,
-  BookOpen
+  RefreshCw
 } from 'lucide-react';
+import { loadPdfDocument, renderPdfPage } from './pdfLoader.js';
 
 // Select topic-specific icon for the document mockup
 function getTopicIcon(note) {
@@ -31,14 +30,62 @@ function getTopicIcon(note) {
 
 export default function PdfCardPreview({ note, onOpenFull }) {
   const [showLiveEmbed, setShowLiveEmbed] = useState(false);
+  const [peekLoading, setPeekLoading] = useState(false);
+  const [peekError, setPeekError] = useState(false);
+  const peekContainerRef = useRef(null);
+  const peekCanvasRef = useRef(null);
   const TopicIcon = getTopicIcon(note);
   const accentColor = note.color || '#6366f1';
-  const encodedUrl = note.url ? encodeURI(note.url) : '';
 
   const handleToggleLive = (e) => {
     e.stopPropagation();
-    setShowLiveEmbed(!showLiveEmbed);
+    setShowLiveEmbed(v => !v);
   };
+
+  useEffect(() => {
+    if (!showLiveEmbed) return;
+
+    let active = true;
+    let loadingTask = null;
+    let renderTask = null;
+    const controller = new AbortController();
+
+    setPeekLoading(true);
+    setPeekError(false);
+
+    (async () => {
+      try {
+        const { pdfDoc, loadingTask: task } = await loadPdfDocument(note, {
+          signal: controller.signal,
+        });
+        loadingTask = task;
+        if (!active || !peekCanvasRef.current) return;
+
+        const targetW = peekContainerRef.current?.clientWidth || 320;
+        renderTask = await renderPdfPage(pdfDoc, 1, peekCanvasRef.current, {
+          targetWidth: targetW,
+          scaleMultiplier: 1,
+        });
+        await renderTask.promise;
+        if (active) setPeekLoading(false);
+      } catch (err) {
+        if (!active || err?.name === 'AbortError' || err?.name === 'RenderingCancelledException') {
+          return;
+        }
+        setPeekError(true);
+        setPeekLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller.abort();
+      try {
+        renderTask?.cancel();
+      } catch {}
+      loadingTask?.destroy().catch(() => {});
+    };
+  }, [showLiveEmbed, note.id]);
 
   return (
     <div className="relative w-full h-44 sm:h-48 rounded-xl overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 border border-zinc-800/80 mb-3.5 select-none group/preview">
@@ -53,15 +100,25 @@ export default function PdfCardPreview({ note, onOpenFull }) {
       {/* Subtle Dot Grid Pattern */}
       <div className="absolute inset-0 bg-[radial-gradient(#3f3f46_1px,transparent_1px)] [background-size:14px_14px] opacity-20 pointer-events-none" />
 
-      {/* ── Mode 1: Live Interactive Iframe Peek ── */}
+      {/* ── Mode 1: Live Interactive Page 1 Peek ── */}
       {showLiveEmbed ? (
-        <div className="relative w-full h-full bg-white animate-in fade-in duration-200">
-          <iframe
-            src={`${encodedUrl}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
-            title={`Preview of ${note.title}`}
-            className="w-full h-full border-0"
-            loading="lazy"
-          />
+        <div
+          ref={peekContainerRef}
+          onClick={(e) => e.stopPropagation()}
+          className="relative w-full h-full bg-zinc-950 overflow-hidden flex items-start justify-center animate-in fade-in duration-200"
+        >
+          <canvas ref={peekCanvasRef} className="block bg-white" />
+          {peekLoading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950/85 text-zinc-300 text-[11px] gap-2">
+              <RefreshCw size={16} className="animate-spin text-indigo-400" />
+              <span>Loading page 1...</span>
+            </div>
+          )}
+          {peekError && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950/95 text-zinc-400 text-[11px] px-4 text-center">
+              <span>Preview unavailable. Click expand to open full viewer.</span>
+            </div>
+          )}
           {/* Top Bar inside Live Peek */}
           <div className="absolute top-2 right-2 flex items-center gap-1.5 z-10">
             <button
