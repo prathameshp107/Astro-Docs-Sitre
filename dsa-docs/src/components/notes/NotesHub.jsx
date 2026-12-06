@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { PDF_NOTES, PDF_CATEGORIES } from '../../data/pdf-notes-data.js';
 import ModernPdfViewer from './ModernPdfViewer.jsx';
 import PdfCardPreview from './PdfCardPreview.jsx';
+import { getTrafficAttribution, trackPdfDownloaded } from '../../lib/analytics.js';
 import {
   Search,
   BookOpen,
@@ -40,20 +41,24 @@ const POPULAR_TAGS = [
   'Handwritten'
 ];
 
-export default function NotesHub() {
+/** @param {{ initialDocId?: string | null }} props */
+export default function NotesHub({ initialDocId = null }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTag, setSelectedTag] = useState('All');
   const [sortBy, setSortBy] = useState('featured'); // 'featured', 'name', 'size-desc', 'size-asc'
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
-  const [activeNote, setActiveNote] = useState(null);
+  const [activeNote, setActiveNote] = useState(() =>
+    initialDocId ? PDF_NOTES.find(n => n.id === initialDocId) || null : null
+  );
   const [copiedId, setCopiedId] = useState(null);
 
-  // Check URL query parameter on mount (?doc=id)
+  // Capture traffic attribution & check URL query parameter on mount (?doc=id)
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      getTrafficAttribution();
       const params = new URLSearchParams(window.location.search);
-      const docId = params.get('doc');
+      const docId = params.get('doc') || initialDocId;
       if (docId) {
         const found = PDF_NOTES.find(n => n.id === docId);
         if (found) {
@@ -61,7 +66,7 @@ export default function NotesHub() {
         }
       }
     }
-  }, []);
+  }, [initialDocId]);
 
   // Filtered and sorted notes
   const filteredNotes = useMemo(() => {
@@ -124,7 +129,7 @@ export default function NotesHub() {
 
   const handleShare = (note, e) => {
     e.stopPropagation();
-    const shareUrl = `${window.location.origin}/notes?doc=${note.id}`;
+    const shareUrl = `${window.location.origin}/notes/${note.id}/`;
     navigator.clipboard.writeText(shareUrl).then(() => {
       setCopiedId(note.id);
       setTimeout(() => setCopiedId(null), 2000);
@@ -435,7 +440,10 @@ export default function NotesHub() {
                     <a
                       href={note.url}
                       download={note.fileName}
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        trackPdfDownloaded(note, 'card_grid');
+                      }}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                       title="Download PDF"
                       aria-label="Download"
@@ -504,7 +512,10 @@ export default function NotesHub() {
                     <a
                       href={note.url}
                       download={note.fileName}
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        trackPdfDownloaded(note, 'card_list');
+                      }}
                       className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                       title="Download PDF"
                       aria-label="Download"

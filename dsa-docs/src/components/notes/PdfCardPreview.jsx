@@ -14,6 +14,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { loadPdfDocument, renderPdfPage } from './pdfLoader.js';
+import { trackPdfViewed } from '../../lib/analytics.js';
 
 // Select topic-specific icon for the document mockup
 function getTopicIcon(note) {
@@ -39,6 +40,9 @@ export default function PdfCardPreview({ note, onOpenFull }) {
 
   const handleToggleLive = (e) => {
     e.stopPropagation();
+    if (!showLiveEmbed) {
+      trackPdfViewed(note, 'peek');
+    }
     setShowLiveEmbed(v => !v);
   };
 

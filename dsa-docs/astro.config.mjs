@@ -753,8 +753,13 @@ export default defineConfig({
     serialize(item) {
       // Home and visualizer hub get highest priority
       if (item.url === 'https://interviewpreprationbuddy.in/' ||
-          item.url === 'https://interviewpreprationbuddy.in/visualizer/') {
+          item.url === 'https://interviewpreprationbuddy.in/visualizer/' ||
+          item.url === 'https://interviewpreprationbuddy.in/notes/') {
         return { ...item, priority: 1.0, changefreq: 'weekly' };
+      }
+      // Individual PDF handbook pages
+      if (item.url.includes('/notes/')) {
+        return { ...item, priority: 0.85, changefreq: 'monthly' };
       }
       // Visualizer pages — high traffic, high priority
       if (item.url.includes('/visualizer/')) {

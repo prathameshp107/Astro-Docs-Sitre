@@ -69,6 +69,48 @@ const schemaGraph = {
       learningResourceType: 'Study Guide / Handbook',
       numberOfItems: PDF_NOTES.length,
     },
+    {
+      '@type': 'ItemList',
+      '@id': `${PAGE_URL}#itemlist`,
+      name: 'All 76 Engineering & DSA PDF Handbooks',
+      numberOfItems: PDF_NOTES.length,
+      itemListElement: PDF_NOTES.map((note, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: `${SITE_URL}/notes/${note.id}/`,
+        name: note.title,
+      })),
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${PAGE_URL}#faq`,
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'Are all 76 DSA and System Design PDF handbooks free to download?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes, every engineering handbook, handwritten note set, and interview Q&A PDF in the Interview Prep Buddy library is 100% free to read online or download for offline study.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'What does the Complete DSA Master Handbook cover?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'The 600+ page Complete DSA Master Handbook covers Arrays, Strings, Linked Lists, Stacks, Queues, Trees, Graphs, Dynamic Programming, Backtracking, Tries, and FAANG interview patterns with complexity proofs.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I view large PDF handbooks without downloading the entire file?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. The built-in PDF viewer streams pages on demand using HTTP range requests, so 178 MB+ handbooks load Page 1 in seconds.',
+          },
+        },
+      ],
+    },
   ],
 };
 ---
@@ -126,6 +168,29 @@ const schemaGraph = {
     <!-- Main Notes Studio & PDF Viewer -->
     <main class="flex-1">
       <NotesHub client:load />
+
+      <!-- Crawlable Internal Index of All 76 PDF Handbook Pages for SEO -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 pt-8 border-t border-border/40">
+        <h2 class="text-lg font-bold text-foreground mb-2">
+          Complete Index of All {PDF_NOTES.length} Engineering &amp; DSA PDF Handbooks
+        </h2>
+        <p class="text-xs text-muted-foreground mb-5">
+          Direct permanent links to every study guide, handwritten handbook, and interview Q&amp;A PDF.
+        </p>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+          {PDF_NOTES.map((note) => (
+            <li>
+              <a
+                href={`/notes/${note.id}/`}
+                class="block p-3 rounded-xl bg-card border border-border/60 hover:border-indigo-500/50 transition-colors"
+              >
+                <span class="font-semibold text-foreground hover:text-indigo-400">{note.title}</span>
+                <span class="block text-muted-foreground mt-0.5">{note.categoryLabel} • {note.sizeFormatted}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
 
     <!-- Accessible Crawler Index for Search Engines -->

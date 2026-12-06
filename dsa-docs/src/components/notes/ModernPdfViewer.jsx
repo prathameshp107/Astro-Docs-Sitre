@@ -18,6 +18,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { loadPdfDocument, renderPdfPage } from './pdfLoader.js';
+import { trackPdfViewed, trackPdfDownloaded } from '../../lib/analytics.js';
 
 export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelectNote }) {
   const [zoom, setZoom] = useState(100);
@@ -65,18 +66,23 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
 
   // Sync title and URL history
   useEffect(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.set('doc', note.id);
-    window.history.replaceState({}, '', url.toString());
+    const isHubPath = window.location.pathname === '/notes' || window.location.pathname === '/notes/';
+    if (isHubPath) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('doc', note.id);
+      window.history.replaceState({}, '', url.toString());
+    }
 
     const originalTitle = document.title;
     document.title = `${note.title} | Notes Hub - Interview Prep Buddy`;
 
     return () => {
       document.title = originalTitle;
-      const cleanUrl = new URL(window.location.href);
-      cleanUrl.searchParams.delete('doc');
-      window.history.replaceState({}, '', cleanUrl.toString());
+      if (isHubPath) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('doc');
+        window.history.replaceState({}, '', cleanUrl.toString());
+      }
     };
   }, [note.id, note.title]);
 
@@ -125,6 +131,7 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
         setPdfDoc(doc);
         setNumPages(doc.numPages);
         setIsLoading(false);
+        trackPdfViewed(note, 'viewer');
       })
       .catch((err) => {
         if (!active || err?.name === 'AbortError') return;
@@ -259,7 +266,7 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
   }, [isFullscreen, onClose, pageNumber, goToPage, toggleFullscreen]);
 
   const handleCopyLink = () => {
-    const shareUrl = `${window.location.origin}/notes?doc=${note.id}`;
+    const shareUrl = `${window.location.origin}/notes/${note.id}/`;
     navigator.clipboard.writeText(shareUrl).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -453,6 +460,7 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
             href={openTabUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackPdfViewed(note, 'open_tab')}
             className="p-2 rounded-xl bg-zinc-800/80 hover:bg-zinc-700/80 text-zinc-300 hover:text-white transition-all border border-zinc-700/50 hidden sm:flex items-center justify-center active:scale-90"
             title="Open PDF in new browser tab"
             aria-label="Open in new tab"
@@ -464,6 +472,7 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
           <a
             href={downloadUrl}
             download={note.fileName}
+            onClick={() => trackPdfDownloaded(note, 'viewer_header')}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-xs font-semibold shadow-lg shadow-indigo-500/20 transition-all hover:scale-105 active:scale-95"
             title="Download PDF"
           >
@@ -537,6 +546,7 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
               <a
                 href={downloadUrl}
                 download={note.fileName}
+                onClick={() => trackPdfDownloaded(note, 'viewer_error')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
               >
                 <Download size={13} />
@@ -633,6 +643,7 @@ export default function ModernPdfViewer({ note, allNotes = [], onClose, onSelect
           <a
             href={downloadUrl}
             download={note.fileName}
+            onClick={() => trackPdfDownloaded(note, 'viewer_footer')}
             className="text-indigo-400 hover:text-indigo-300 font-medium hover:underline flex items-center gap-1"
           >
             <Download size={12} />

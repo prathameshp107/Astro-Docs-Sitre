@@ -1,0 +1,211 @@
+---
+import NotesHub from '../../components/notes/NotesHub.jsx';
+import AppNav from '../../components/AppNav.jsx';
+import GoogleAnalytics from '../../components/GoogleAnalytics.astro';
+import { PDF_NOTES } from '../../data/pdf-notes-data.js';
+import '../../styles/landing.css';
+import '../../styles/custom.css';
+
+export function getStaticPaths() {
+  return PDF_NOTES.map((note) => ({
+    params: { id: note.id },
+    props: { note },
+  }));
+}
+
+const { note } = Astro.props;
+const SITE_URL = 'https://interviewpreprationbuddy.in';
+const SITE_NAME = 'Interview Prep Buddy';
+const OG_IMAGE = `${SITE_URL}/assets/og-image.png`;
+const PAGE_URL = `${SITE_URL}/notes/${note.id}/`;
+const PAGE_TITLE = `${note.title} — Free PDF Download & Reader | ${SITE_NAME}`;
+const PAGE_DESC = `${note.description} Read online in our interactive browser PDF viewer or download the ${note.sizeFormatted} PDF free.`;
+const KEYWORDS = [
+  note.title,
+  `${note.title} pdf`,
+  `${note.categoryLabel} notes pdf`,
+  ...(note.tags || []).map((t) => `${t} pdf notes`),
+  'free engineering study notes pdf',
+  'technical interview handbook pdf',
+].join(', ');
+
+const relatedNotes = PDF_NOTES.filter(
+  (n) => n.id !== note.id && n.category === note.category
+).slice(0, 6);
+
+const schemaGraph = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: SITE_NAME,
+      inLanguage: 'en-US',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${PAGE_URL}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Study Notes & Handbooks', item: `${SITE_URL}/notes/` },
+        { '@type': 'ListItem', position: 3, name: note.title, item: PAGE_URL },
+      ],
+    },
+    {
+      '@type': ['LearningResource', 'DigitalDocument'],
+      '@id': `${PAGE_URL}#document`,
+      name: note.title,
+      headline: note.title,
+      description: PAGE_DESC,
+      url: PAGE_URL,
+      encodingFormat: 'application/pdf',
+      contentSize: note.sizeFormatted,
+      isAccessibleForFree: true,
+      educationalLevel: 'Beginner to Advanced',
+      learningResourceType: note.badge || 'Study Guide / Handbook',
+      inLanguage: 'en-US',
+      author: {
+        '@type': 'Person',
+        name: 'Prathamesh Pawar',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: SITE_URL,
+      },
+      isPartOf: { '@id': `${SITE_URL}/notes/#learning-resource` },
+      breadcrumb: { '@id': `${PAGE_URL}#breadcrumb` },
+      about: (note.tags || []).map((t) => ({ '@type': 'Thing', name: t })),
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${PAGE_URL}#faq`,
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `Is ${note.title} free to read and download?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `Yes. ${note.title} (${note.sizeFormatted} PDF) is 100% free to read online in our interactive browser viewer and download for offline interview preparation.`,
+          },
+        },
+        {
+          '@type': 'Question',
+          name: `What topics are covered in ${note.title}?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: note.description,
+          },
+        },
+        {
+          '@type': 'Question',
+          name: `Can I read ${note.title} online without downloading the full ${note.sizeFormatted} file?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: `Yes. Our built-in PDF studio streams pages on demand using HTTP range requests, so even large handbooks open in seconds without downloading the entire file upfront.`,
+          },
+        },
+      ],
+    },
+  ],
+};
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <GoogleAnalytics />
+    <script is:inline>
+      (function() {
+        var t = localStorage.getItem('starlight-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        else if (window.matchMedia('(prefers-color-scheme:dark)').matches) document.documentElement.setAttribute('data-theme', 'dark');
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>{PAGE_TITLE}</title>
+    <meta name="description" content={PAGE_DESC} />
+    <link rel="canonical" href={PAGE_URL} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="keywords" content={KEYWORDS} />
+    <meta name="author" content="Prathamesh Pawar" />
+    <meta name="theme-color" content="#121110" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={PAGE_TITLE} />
+    <meta property="og:description" content={PAGE_DESC} />
+    <meta property="og:url" content={PAGE_URL} />
+    <meta property="og:image" content={OG_IMAGE} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="en_US" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={PAGE_TITLE} />
+    <meta name="twitter:description" content={PAGE_DESC} />
+    <meta name="twitter:image" content={OG_IMAGE} />
+
+    <script type="application/ld+json" set:html={JSON.stringify(schemaGraph)} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-background text-foreground antialiased min-h-screen flex flex-col">
+    <AppNav activeSection="notes" client:load />
+
+    <main class="flex-1">
+      <NotesHub initialDocId={note.id} client:load />
+
+      <!-- Crawlable SEO Details & Related Handbooks -->
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 pt-6 border-t border-border/40">
+        <div class="rounded-2xl bg-card border border-border/70 p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-wider text-indigo-400 font-semibold">{note.categoryLabel}</p>
+              <h2 class="text-xl font-bold text-foreground mt-0.5">{note.title}</h2>
+            </div>
+            <a
+              href={note.url}
+              download={note.fileName}
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+            >
+              Download PDF ({note.sizeFormatted})
+            </a>
+          </div>
+
+          <p class="text-sm text-muted-foreground leading-relaxed">{note.description}</p>
+
+          {note.tags && note.tags.length > 0 && (
+            <div class="flex flex-wrap gap-2">
+              {note.tags.map((tag) => (
+                <span class="px-2.5 py-1 rounded-lg bg-muted text-xs text-muted-foreground">#{tag}</span>
+              ))}
+            </div>
+          )}
+
+          {relatedNotes.length > 0 && (
+            <div class="pt-4 border-t border-border/50">
+              <h3 class="text-sm font-bold text-foreground mb-3">Related {note.categoryLabel} PDFs</h3>
+              <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                {relatedNotes.map((rel) => (
+                  <li>
+                    <a
+                      href={`/notes/${rel.id}/`}
+                      class="block p-3 rounded-xl bg-background border border-border/60 hover:border-indigo-500/50 transition-colors"
+                    >
+                      <span class="font-semibold text-foreground hover:text-indigo-400">{rel.title}</span>
+                      <span class="block text-muted-foreground mt-0.5">{rel.sizeFormatted} • {rel.badge || 'PDF Handbook'}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
