@@ -1,6 +1,4 @@
 import { useState, useEffect } from 'react';
-import VisualizerArticle from './VisualizerArticle.jsx';
-import VisualizerQuiz from './VisualizerQuiz.jsx';
 import RecorderBridge from './RecorderBridge.jsx';
 import '../../styles/sketch-visualizer.css';
 import { DSA_TOPICS } from '../../data/visualizers/dsaTopics';
@@ -403,13 +401,6 @@ export default function DSAVisualizerPage({ topicId, initialTrack }) {
           </Section>
         )}
 
-        {/* Interactive Knowledge Check Quiz */}
-        <VisualizerQuiz topicId={topicId} />
-
-        {/* Reference article — visible on all tabs to reward scrolling and maximize dwell time */}
-        <div className="mt-8 border-t border-[var(--sketch-border)] pt-4">
-          <VisualizerArticle topicId={topicId} />
-        </div>
       </div>
     </div>
   );
