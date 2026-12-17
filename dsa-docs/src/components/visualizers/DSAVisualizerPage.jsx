@@ -215,6 +215,14 @@ export default function DSAVisualizerPage({ topicId, initialTrack }) {
             </a>
 
             <div className="flex items-center gap-2">
+              <a
+                href={`${base}notes/dsa-complete-handbook/`}
+                className="sketch-button text-xs flex items-center gap-1.5 font-sketch hover:border-amber-500/60"
+                title="Read or download the Complete DSA Master Handbook (PDF)"
+              >
+                <span>📄 PDF Notes</span>
+              </a>
+
               {/* Quick Share Link */}
               <button
                 onClick={() => {

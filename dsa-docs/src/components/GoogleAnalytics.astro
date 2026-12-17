@@ -26,12 +26,11 @@
 import Analytics from '@vercel/analytics/astro';
 
 const gaId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const isVercel = !!import.meta.env.VERCEL;
 ---
 
-<!-- Vercel Web Analytics. Same-origin (/_vercel/insights/*), so the
-     existing CSP `script-src 'self'` / `connect-src 'self'` already
-     permit it — no vercel.json change needed. -->
-<Analytics />
+<!-- Vercel Web Analytics (only rendered when deployed on Vercel). -->
+{isVercel && <Analytics />}
 
 {gaId && (
   <>
