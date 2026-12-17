@@ -100,6 +100,7 @@ module.exports = async function handler(req, res) {
     res.setHeader('Content-Disposition', `inline; filename="${file}"`);
     res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
 
     const contentLength = upstream.headers.get('content-length');
     if (contentLength) {

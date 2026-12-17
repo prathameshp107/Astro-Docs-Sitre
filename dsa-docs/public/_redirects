@@ -1,0 +1,4 @@
+/visualizer/heap /visualizer/heaps 301
+/visualizer/hash-tables /visualizer/hash-table 301
+/DSA-Notes-Problems/* /:splat 200
+/u/:username /u/placeholder 200

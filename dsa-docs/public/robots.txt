@@ -3,6 +3,7 @@ Allow: /
 Disallow: /auth/
 Disallow: /u/
 Disallow: /review/
+Disallow: /api/
 
 Sitemap: https://interviewpreprationbuddy.in/sitemap-index.xml
 
